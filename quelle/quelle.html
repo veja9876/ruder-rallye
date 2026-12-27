@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Ruder-Rallye</title>
+<meta name="claude:search" content="Ein buntes 3D-Bootsrennen, das man mit einem Rudergerät steuert. Man rudert gegen drei Tiere, sammelt Münzen und Ballons, sprintet durch Stromschnellen und flieht vor Krokodilen. Die Schläge kommen von der Kamera, per Bluetooth oder durch Tippen. Rowing game, Kart-Rennspiel im Stil der 90er.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--ink:#12324a;--sun:#ffd23c;--red:#f0403a;--sea:#0b86b8;--paper:#fffdf2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#49b9e8}
+body{font-family:"Century Gothic","URW Gothic","ITC Avant Garde Gothic",Questrial,Futura,"Trebuchet MS",sans-serif;font-size:clamp(14px,1.45vw,30px);line-height:1.35;color:var(--ink)}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:700;color:var(--ink);background:#fff;border:.15em solid var(--ink);border-radius:.7em;padding:.45em .9em;min-height:44px;cursor:pointer}
+button:hover{background:#e6f7ff}button:focus-visible{outline:.2em solid var(--red);outline-offset:.12em}
+button[aria-pressed=true]{background:var(--sun)}
+button.go{background:var(--red);color:#fff;font-size:1.25em}
+button.go:hover{background:#d42f2a}
+.panel{position:fixed;background:var(--paper);border:.22em solid var(--ink);border-radius:1.3em;padding:1.1em 1.4em;box-shadow:0 .4em 0 var(--ink)}
+#menu{left:3vw;top:50%;transform:translateY(-50%);width:min(94vw,33em);max-height:94vh;overflow:auto}
+h1{font-size:2.7em;line-height:1;margin:0 0 .2em;color:var(--red);-webkit-text-stroke:.03em var(--ink)}
+h2{font-size:1.9em;line-height:1.1;margin:0 0 .4em}
+p{margin:.35em 0}
+.row{display:flex;flex-wrap:wrap;gap:.45em;align-items:center;margin:.3em 0 .7em}
+.lab{font-weight:700;margin-top:.4em}
+.opt{display:grid;grid-template-columns:5em minmax(0,1fr);align-items:start}.opt .lab{margin-top:.75em}#menu .row{margin:.25em 0}#menu{padding-bottom:0}#menu .last{position:sticky;bottom:0;background:var(--paper);padding:.5em 0 .9em;margin:0}
+#status{background:#dff3fb;border-radius:.6em;padding:.45em .7em}
+#status.ok{background:#c9f2c4}#status.bad{background:#ffd9d3}
+#kraft{flex:1;accent-color:var(--red);min-height:32px}
+.hud{position:fixed;color:#fff;font-weight:700;text-shadow:0 .08em 0 var(--ink),.08em 0 0 var(--ink),-.08em 0 0 var(--ink),0 -.08em 0 var(--ink),0 .16em .1em #0008}
+#place{left:2.5vw;top:2vh;font-size:6em;line-height:1;color:var(--sun)}
+#place small{font-size:.35em;color:#fff}
+#lap{left:2.7vw;top:calc(2vh + 6.3em);font-size:1.5em;top:calc(2vh + 4.4em)}
+#hearts{left:50%;top:2vh;transform:translateX(-50%);display:flex;gap:.3em}
+#hearts svg{width:2.8em;height:2.8em}
+#map{position:fixed;right:2.5vw;top:3vh;width:12em;height:12em}
+#time{right:2.5vw;top:calc(3vh + 6.8em);font-size:1.8em;font-variant-numeric:tabular-nums}
+#item{position:fixed;left:2.5vw;bottom:3vh;width:9em;text-align:center}
+#item svg{width:6em;height:7em;display:block;margin:auto}
+#nums{right:2.5vw;bottom:2.5vh;display:flex;gap:1.6em;text-align:right;font-variant-numeric:tabular-nums}
+#nums b{display:block;font-size:3.3em;line-height:1}
+#zone{position:fixed;left:42%;bottom:3vh;transform:translateX(-50%);width:min(40vw,29em);background:var(--paper);border:.22em solid var(--ink);border-radius:1em;padding:.6em 1em;text-align:center}
+#zone b{font-size:1.6em;display:block;line-height:1.15}
+#bar{position:relative;height:1.5em;border-radius:.75em;background:#cfdfe6;overflow:hidden;margin-top:.4em;border:.12em solid var(--ink)}
+#fill{position:absolute;inset:0 auto 0 0;width:0;background:#2fb457}
+#mark{position:absolute;top:0;bottom:0;width:.28em;background:var(--ink)}
+#msg{left:0;right:0;top:17vh;text-align:center;font-size:3.4em;line-height:1.1;color:var(--sun);pointer-events:none}
+#end,#pause{left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,36em);max-height:94vh;overflow:auto}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em;margin:.6em 0}
+.stats b{display:block;font-size:1.7em;line-height:1.1}
+ol{margin:.2em 0 .8em;padding-left:1.6em}
+#full{position:fixed;right:2.5vw;bottom:2.5vh}
+@media(max-width:760px){#menu{left:3vw;top:3vh;transform:none}#place{font-size:4em}#lap{top:calc(2vh + 3em)}#map{width:7em;height:7em}#time{top:calc(3vh + 4.2em)}#zone{left:50%;bottom:9em;width:90vw}#msg{font-size:2.6em}#item{width:6em}#item svg{width:4em;height:5em}#nums b{font-size:2em}#full{display:none}}
+#cam{position:fixed;right:2.5vw;top:3vh;width:min(30vw,20em);background:var(--paper);border:.22em solid var(--ink);border-radius:1em;padding:.5em;text-align:center;font-weight:700}
+#cam video{width:100%;display:block;border-radius:.6em;transform:scaleX(-1)}
+#cam i{display:block;height:.8em;border-radius:.4em;background:#2fb457;width:0;margin-top:.4em}
+#cam.mini{right:0;top:0;width:4px;height:4px;padding:0;border:0;opacity:.01;overflow:hidden;pointer-events:none}
+#turn{display:none}
+#diag{position:fixed;right:2.5vw;top:3vh;width:min(33vw,24em);max-height:78vh;overflow:auto;background:var(--paper);border:.22em solid var(--ink);border-radius:1em;padding:.6em .8em;-webkit-user-select:text;user-select:text}
+#diag b{font-size:1.15em}#diag pre{margin:.4em 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.35 Menlo,Consolas,monospace}
+canvas#c{touch-action:manipulation}body{-webkit-user-select:none;user-select:none}
+@media(max-height:500px){body{font-size:13px}#menu{top:0;transform:none;left:max(2vw,env(safe-area-inset-left));max-height:100%;width:min(62vw,36em)}h1{font-size:1.9em}
+#place{font-size:4.4em}#lap{top:calc(2vh + 3.4em);font-size:1.25em}#place,#lap,#item{left:max(2.5vw,env(safe-area-inset-left))}#map{width:8em;height:8em}#time{top:calc(3vh + 5em);font-size:1.6em}#map,#time,#nums{right:max(2.5vw,env(safe-area-inset-right))}
+#hearts svg{width:2.3em;height:2.3em}#nums b{font-size:2.6em}#item{width:7em}#item svg{width:4em;height:4.7em}#zone{padding:.35em .8em}#zone b{font-size:1.35em}#zone span{font-size:1.05em}#bar{height:1.2em;margin-top:.2em}#msg{font-size:3em}#cam{width:min(30vw,17em)}}
+@media(orientation:portrait) and (max-width:900px){#turn{display:block;background:var(--sun);border-radius:.6em;padding:.45em .7em;font-weight:700}#cam{top:auto;bottom:2vh;width:38vw}#diag{top:auto;bottom:2vh;width:94vw;max-height:35vh}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div class="hud" id="place"></div><div class="hud" id="lap"></div><div class="hud" id="hearts"></div>
+ <canvas id="map" width="300" height="300"></canvas><div class="hud" id="time"></div>
+ <div class="hud" id="item"></div>
+ <div class="hud" id="nums"><div id="dW"><b id="nW">0</b>Watt</div><div><b id="nS">0</b>Schläge/min</div><div id="dP"><b id="nP">–</b>pro 500 m</div></div>
+ <div id="zone" hidden><b id="zT"></b><span id="zS"></span><div id="bar"><div id="fill"></div><div id="mark"></div></div></div>
+</div>
+<div class="hud" id="msg" role="status"></div>
+<section class="panel" id="menu">
+ <h1>Ruder-Rallye</h1>
+ <p id="turn">Bitte das iPhone oder iPad quer drehen.</p><p id="status">Am kleinen Display des Rudergeräts „on“ drücken, dann verbinden.</p>
+ <div class="row"><button id="bt" class="go">Mit Bluetooth verbinden</button><button id="usb">Per USB-Kabel</button><button id="kam">Notlösung: Kamera</button><button id="kb">Durch Tippen testen</button></div>
+ <div class="opt"><div class="lab">Figur</div><div class="row" id="oA"></div></div>
+ <div class="opt"><div class="lab">Strecke</div><div class="row" id="oT"></div></div>
+ <div class="opt"><div class="lab">Länge</div><div class="row" id="oL"></div></div>
+ <div class="opt"><div class="lab">Gegner</div><div class="row" id="oD"></div></div>
+ <label class="lab" for="kraft">Dein normales Tempo: <span id="kv"></span></label>
+ <div class="row"><input type="range" id="kraft" min="30" max="260" step="5"></div>
+ <p>Das Spiel passt diesen Wert nach jedem Rennen an dich an.</p>
+ <div class="row last"><button class="go" id="go">Rennen starten</button><span id="hint">oder drei Schläge rudern</span></div>
+</section>
+<div id="diag" hidden><b id="dT"></b><div id="dV"></div><pre id="dL"></pre></div>
+<div id="cam" class="mini"><video id="vid" playsinline muted autoplay></video><i id="sig"></i><span id="camT">Rudere ein paar Schläge</span></div>
+<section class="panel" id="end" hidden><h2 id="eT"></h2><p id="eS"></p><div class="stats" id="eN"></div><div class="lab">Bestzeiten auf dieser Strecke</div><ol id="eB"></ol>
+ <div class="row"><button class="go" id="again">Nochmal</button><button id="toMenu">Zum Menü</button><span id="eH"></span></div></section>
+<section class="panel" id="pause" hidden><h2>Pause</h2><p id="pS"></p><div class="row"><button class="go" id="cont">Weiter</button><button id="quit">Rennen beenden</button></div></section>
+<button id="full">Vollbild</button>
+<script>/*THREE*/</script>
+<script>
+{
+'use strict';
+const $=i=>document.getElementById(i),T=THREE,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t;
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('rr_'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('rr_'+k,JSON.stringify(v))}catch{}};
+const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+
+/* ---------- Einstellungen ---------- */
+const ANIMALS=[['otter','Otter',0x9a5f35,0xe8c79a,0xf0403a],['frosch','Frosch',0x43b849,0xd8f0a0,0xffd23c],['panda','Panda',0xf6f6f2,0x2b2b33,0x8b4fd0],['fuchs','Fuchs',0xf07f2a,0xfff0dc,0x1f8fe0]];
+const TRACKS=[
+ {n:'Dschungelfluss',sky:0x6fd0f5,fog:0xb5e8f5,water:'#0fa3c4',w2:'#7fe6ee',land:0x55b83c,high:0x2f8a37,sand:0xf3d990,peak:0x7a8a5a,tree:'palm',seed:1.3},
+ {n:'Vulkanbucht',sky:0xff9a5a,fog:0xffc08a,water:'#157a9c',w2:'#ffd9a0',land:0x8a5a48,high:0x5c3b3a,sand:0xc98f62,peak:0x4a2f33,tree:'palm',lava:1,seed:4.1},
+ {n:'Eisfjord',sky:0x8fc4f5,fog:0xdcefff,water:'#1c78c8',w2:'#c8f0ff',land:0xeef6fb,high:0xffffff,sand:0xbcd9ea,peak:0xd5e8f8,tree:'pine',seed:7.7}];
+const LENS=[['ca. 5 min',4],['ca. 10 min',8],['ca. 20 min',16]];
+const DIFF=[['Sanft',.84],['Gemütlich',.86],['Fair',.98],['Knallhart',1.1]];
+/* Sanft: keine Sprints ueber dem normalen Tempo, Ballons zuenden von selbst */
+const lim=k=>set.d===0?{sprint:.95,leise:.8,jagd:.9}[k]:{sprint:1.2,leise:.75,jagd:1.18}[k];
+const set=Object.assign({a:0,t:0,l:0,d:1,base:80,rate:22},load('set2',{}));
+
+/* ---------- Rudergerät: liefert Watt, Schlagzahl, Schläge ---------- */
+const rower={src:null,p:0,raw:0,spm:0,dist:null,cnt:null,lastStroke:-99,lastData:-99,avg:0,strokes:0,ok:false,metro:0};
+const now=()=>performance.now()/1000;
+function stroke(){const t=now();rower.lastStroke=rower.lastAct=t;rower.strokes++;onStroke()}
+const paceToW=p=>2.8/Math.pow(p/500,3),wToPace=w=>500*Math.pow(2.8/w,1/3);
+/* FTMS Rower Data 0x2AD1, Felder laut Bluetooth-Standard; Werte koennen auf mehrere Pakete verteilt sein */
+function parseRower(d){
+ const o={};let i=2;try{
+ const f=d.getUint16(0,true);
+ const u8=()=>d.getUint8(i++),u16=()=>{const v=d.getUint16(i,true);i+=2;return v},s16=()=>{const v=d.getInt16(i,true);i+=2;return v};
+ if(!(f&1)){const a=u8()/2,b=u16();o.spm=a;o.cnt=b}
+ if(f&2)i+=1;
+ if(f&4){const a=u8(),b=u8(),c=u8();o.dist=a|b<<8|c<<16}
+ if(f&8)o.pace=u16();
+ if(f&16)i+=2;
+ if(f&32)o.watt=s16();
+ }catch{o.kurz=true}
+ return o;
+}
+/* Leistung aus dem besten vorhandenen Wert: Watt, sonst Tempo, sonst Strecke, sonst Schlagzahl */
+const F={};
+function feed(o){
+ const t=now();let act=false;rower.lastData=t;
+ if(o.spm!=null){if(o.spm!==F.spm)act=true;rower.spm=F.spm=o.spm}
+ if(o.dist!=null){if(rower.dist!=null&&o.dist>rower.dist){act=true;const d=t-(F.dT??t-1);if(d>.4){F.v=(o.dist-rower.dist)/d;F.dT=t}}else F.dT??=t;if(rower.dist==null)F.dT=t;rower.dist=o.dist}
+ if(o.watt!=null){if(o.watt!==F.watt)act=true;F.watt=o.watt;if(o.watt>0)rower.hasW=true}
+ if(o.pace!=null){if(o.pace!==F.pace)act=true;F.pace=o.pace;if(o.pace>0&&o.pace<1200)F.hasP=true}
+ if(o.cnt!=null){if(rower.cnt!=null&&o.cnt>rower.cnt){act=true;F.cT=t;stroke()}rower.cnt=o.cnt}
+ if(act)rower.lastAct=t;
+ rower.raw=rower.hasW?Math.max(0,F.watt):F.hasP?(F.pace>0&&F.pace<1200?paceToW(F.pace):0):F.v>0?clamp(2.8*F.v**3,0,600):rower.spm>5?set.base*Math.pow(clamp(rower.spm,8,50)/24,1.3):0;
+}
+function status(t,c){$('status').textContent=t;$('status').className=c||''}
+let dev=null;
+async function connectBT(){
+ if(!navigator.bluetooth){status('In diesem Browser geht kein Bluetooth. Öffne die Seite auf iPhone oder iPad in der kostenlosen App Bluefy, am Laptop in Google Chrome.','bad');return}
+ try{
+  status('Wähle im Fenster dein Rudergerät aus, der Name beginnt meist mit „S4“.');dev=null;tok++;
+  dev=await navigator.bluetooth.requestDevice(wide?{acceptAllDevices:true,optionalServices:[FTMS,...EXTRA]}:{filters:[{services:[FTMS]},{namePrefix:'S4'},{namePrefix:'WaterRower'},{namePrefix:'WR'}],optionalServices:[FTMS,...EXTRA]});
+  dev.addEventListener?.('gattserverdisconnected',lost);status('Verbinde mit '+(dev.name||'dem Rudergerät')+' …');B.t0=now();B.log=[];B.hex={};B.n=0;rower.ok=false;rower.src=null;await openBT();
+ }catch(e){
+  const x=String(e?.message||e);
+  if(e?.name==='SecurityError')status('Der Browser sperrt Bluetooth auf dieser Seite. Schick Claude bitte diese Meldung: '+x,'bad');
+  else if(x==='abgebrochen')return;
+  else if(!dev){wide=true;status('Kein Gerät ausgewählt. Drück „on“ am Display und schließ die WaterRower-App. Beim nächsten Versuch zeige ich alle Bluetooth-Geräte.','bad')}
+  else status('Verbindung fehlgeschlagen. Bitte schick Claude einen Screenshot. '+x,'bad'),dlog('Fehler: '+x);
+ }
+}
+/* lange UUIDs, weil iPhone-Browser die Kurzform nicht alle verstehen */
+const B={n:0,log:[],row:null,t0:0},dlog=x=>{B.log.push(x);if(B.log.length>60)B.log.splice(30,1)};
+const EXTRA=['0000180a','00001818','00001816','0000180d','0000180f'].map(x=>x+'-0000-1000-8000-00805f9b34fb').concat('6e400001-b5a3-f393-e0a9-e50e24dcca9e');
+const short=u=>String(u).replace(/^0000(....)-0000-1000-8000-00805f9b34fb$/i,'$1');
+const asView=v=>!v?null:v instanceof DataView?v:v.buffer?new DataView(v.buffer,v.byteOffset,v.byteLength):v instanceof ArrayBuffer?new DataView(v):null;
+function packet(u,val){const d=asView(val);if(!d)return;B.n++;const h=[...new Uint8Array(d.buffer,d.byteOffset,d.byteLength)].map(x=>x.toString(16).padStart(2,'0')).join(' ');(B.hex??={})[short(u)]??=[];const a=B.hex[short(u)];if(a.at(-1)!==h){a.push(h);if(a.length>4)a.shift()}if(short(u).toLowerCase()==='2ad1')feed(parseRower(d))}
+let dgT=0;
+function diag(){const t=now();if(t-dgT<.25)return;dgT=t;const on=G.state==='menu'&&(B.t0>0);$('diag').hidden=!on;if(!on)return;
+ $('dT').textContent=!rower.ok?'Noch nicht verbunden':B.n?'Daten kommen an':t-B.t0<8?'Verbunden, warte auf Daten':'Verbunden, aber keine Daten';
+ $('dV').textContent=`${Math.round(rower.raw)} Watt · ${Math.round(rower.spm)} Schläge/min · ${rower.strokes} Schläge · ${B.n} Pakete`;
+ $('dL').textContent=Object.entries(B.hex||{}).map(([k,a])=>k+': '+a.join('\n      ')).concat([...B.log].reverse()).join('\n')}
+const FTMS='00001826-0000-1000-8000-00805f9b34fb',ROW='00002ad1-0000-1000-8000-00805f9b34fb';let wide=false;
+/* Nur die noetigen Schritte, jeder mit Zeitgrenze; manche iPhone-Browser melden Erfolg nicht zurueck, daher zaehlt auch der sichtbare Zustand */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));let tok=0,busy=false;
+async function until(f,ms){const e=now()+ms/1000;while(now()<e){if(f())return true;await wait(150)}return new Promise(()=>{})}
+const timed=(p,ms,w)=>Promise.race([p,wait(ms).then(()=>{throw new Error(w+' antwortet nicht')})]);
+async function openBT(tries=3){
+ const my=++tok;busy=true;let err;
+ try{for(let n=1;n<=tries;n++){
+  const say=(k,t)=>{if(my!==tok)throw new Error('abgebrochen');status(`Schritt ${k} von 3: ${t} …`+(n>1?` (Versuch ${n} von ${tries})`:''));dlog(`V${n} Schritt ${k}: ${t}`)};
+  try{
+   say(1,'Verbindung aufbauen');
+   const got=await timed(Promise.race([Promise.resolve(dev.gatt.connect()),wait(4000).then(()=>until(()=>dev.gatt.connected,8000))]),12000,'Verbindung'),g=got?.getPrimaryService?got:dev.gatt;
+   say(2,'Ruderdaten suchen');
+   let sv;try{sv=await timed(g.getPrimaryService(FTMS),8000,'Dienst 1826')}catch(e){dlog(String(e?.message||e));sv=await timed(g.getPrimaryService(0x1826),5000,'Dienst 1826 kurz')}
+   const c=await timed(sv.getCharacteristic(ROW),8000,'Merkmal 2ad1');
+   say(3,'Daten anfordern');
+   const n0=B.n,h=e=>packet(ROW,e?.target?.value||c.value);c.addEventListener('characteristicvaluechanged',h);
+   try{await timed(Promise.race([Promise.resolve(c.startNotifications()),until(()=>B.n>n0,7000)]),7000,'Anmeldung')}catch(e){if(!/antwortet nicht/.test(e?.message||''))throw e;dlog(e.message)}
+   if(my!==tok)return;
+   setTimeout(()=>{if(B.n===n0&&my===tok){dlog('Ersatzweg aktiv');c.oncharacteristicvaluechanged=h}},3000);
+   stopCam();rower.src='bt';rower.ok=true;rower.cnt=rower.dist=null;rower.hasW=false;for(const k in F)delete F[k];rower.lastData=B.t0=now();
+   status('Verbunden mit '+(dev.name||'Rudergerät')+'. Mach ein paar Schläge, rechts siehst du, ob Daten ankommen.','ok');dlog('verbunden');
+   $('pS').textContent='Rudergerät ist verbunden.';syncBase();show(G.state);
+   setTimeout(()=>{if(B.n===n0&&my===tok)list(g)},6000);return;
+  }catch(e){if(my!==tok)throw e;err=e;dlog('Fehler: '+(e?.message||e));if(n===tries)await list(dev.gatt);try{dev.gatt.disconnect()}catch{}if(n<tries)await wait(1500)}
+ }throw err}finally{if(my===tok)busy=false}
+}
+async function list(g){try{for(const x of await timed(g.getPrimaryServices(),5000,'Dienstliste')){dlog('Dienst '+short(x.uuid));try{for(const c of await timed(x.getCharacteristics(),4000,'Merkmale'))dlog('  '+short(c.uuid))}catch(e){dlog('  '+(e?.message||e))}}}catch(e){dlog('Dienstliste: '+(e?.message||e))}}
+async function lost(){
+ if(busy||rower.src!=='bt'||!rower.ok)return;
+ rower.ok=false;rower.raw=0;status('Verbindung verloren, ich versuche es erneut …','bad');
+ if(G.state==='race'||G.state==='count')pause('Verbindung zum Rudergerät verloren. Ich verbinde neu …');
+ for(let i=0;i<20&&!rower.ok;i++){await new Promise(r=>setTimeout(r,2000));try{await openBT(1)}catch{}}
+ if(!rower.ok)$('pS').textContent='Neu verbinden hat nicht geklappt. Beende das Rennen und verbinde im Menü neu.';
+}
+/* Plan B: S4 ueber USB-Kabel */
+async function connectUSB(){
+ if(!navigator.serial){status('Dieser Browser kann kein USB. Bitte Google Chrome auf einem Laptop verwenden.','bad');return}
+ try{
+  const port=await navigator.serial.requestPort();await port.open({baudRate:115200});
+  const w=port.writable.getWriter(),enc=new TextEncoder(),send=s=>w.write(enc.encode(s+'\r\n')).catch(()=>{});
+  await send('USB');status('USB offen, warte auf Antwort vom Monitor …');
+  let k=0;const iv=setInterval(()=>send(['IRD088','IRD14A','IRS1A9'][k++%3]),120);
+  const rd=port.readable.getReader(),dec=new TextDecoder();let buf='',last=0;
+  (async()=>{try{for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let n;
+   while((n=buf.search(/[\r\n]/))>=0){const l=buf.slice(0,n);buf=buf.slice(n+1);if(!l)continue;
+    if(l.startsWith('_WR_')){stopCam();rower.src='usb';rower.ok=true;syncBase();status('Per USB verbunden. Ruder los!','ok')}
+    else if(l==='SS'){const t=now();if(last&&t-last<6)rower.spm=60/(t-last);last=t;rower.cnt=1;stroke()}
+    else if(l.startsWith('IDD088'))feed({watt:parseInt(l.slice(6),16)||0});
+    else if(l.startsWith('IDD14A')&&!rower.raw){const v=parseInt(l.slice(6),16)/100;if(v>0)rower.raw=2.8*v*v*v}
+   }}}catch{}clearInterval(iv);rower.ok=false;rower.raw=0;status('USB-Verbindung beendet.','bad');if(G.state==='race')pause('USB-Verbindung verloren.')})();
+ }catch(e){status(e.name==='NotFoundError'?'Kein USB-Gerät ausgewählt.':'USB fehlgeschlagen: '+e.message,'bad')}
+}
+let lastKey=0;
+function keyStroke(){const t=now(),d=t-lastKey;lastKey=t;if(d<.35)return;rower.spm=d<6?60/d:18;rower.raw=set.base*Math.pow(clamp(rower.spm,8,50)/set.rate,1.3);rower.cnt=1;rower.lastData=t;stroke()}
+/* Kamera: lernt die staerkste wiederkehrende Bewegung im Bild (Online-PCA), jeder volle Hin- und Rueckweg ist ein Schlag. Bilder bleiben auf dem Geraet. */
+const taps=()=>rower.src==='cam'||rower.src==='kb';
+const CW=48,CH=27,CN=CW*CH,K={on:false,t:0,n:0,E:0,A:0,hi:false,last:0,iv:[],m:new Float32Array(CN),w:new Float32Array(CN),x:new Float32Array(CN)};
+const kc=document.createElement('canvas');kc.width=CW;kc.height=CH;const kx=kc.getContext('2d',{willReadFrequently:true});
+async function connectCam(){
+ if(!navigator.mediaDevices?.getUserMedia){status('Hier ist keine Kamera verfügbar. Bitte die Seite in Safari öffnen, nicht in der Claude-App.','bad');return}
+ try{
+  status('Bitte den Zugriff auf die Kamera erlauben. Lädt die Seite danach neu, tippe noch einmal auf „Mit Kamera rudern“.');
+  const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:360}}}),v=$('vid');
+  v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=st;await v.play();
+  Object.assign(K,{on:true,t:0,n:0,E:0,A:0,hi:false,last:0,iv:[]});rower.src='cam';rower.ok=true;rower.cnt=1;rower.raw=rower.spm=0;
+  st.getVideoTracks()[0].addEventListener('ended',()=>{if(v.srcObject!==st)return;K.on=false;rower.ok=false;rower.raw=0;status('Die Kamera wurde beendet. Bitte neu starten.','bad');pause('Die Kamera wurde beendet. Bitte das Rennen beenden und neu verbinden.')});
+  status('Kamera läuft. Stell das iPhone quer hin, sodass du beim Rudern im Bild bist. Das Bild wird nicht gespeichert.','ok');syncBase();show(G.state);
+ }catch(e){status(e.name==='NotFoundError'?'Keine Kamera gefunden.':'Kein Zugriff auf die Kamera. Bitte in Safari öffnen und die Kamera erlauben.','bad')}
+}
+function stopCam(){K.on=false;const v=$('vid');v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null}
+function camTick(){
+ const t=now(),v=$('vid');if(!K.on||t-K.t<.045||v.readyState<2)return;const dt=Math.min(.2,t-K.t);K.t=t;
+ kx.drawImage(v,0,0,CW,CH);const d=kx.getImageData(0,0,CW,CH).data,{m,w,x}=K;let g=0,e=0,y=0,q=0;
+ for(let i=0;i<CN;i++){x[i]=(d[i*4]*3+d[i*4+1]*6+d[i*4+2])/10;g+=x[i]}g/=CN;
+ const f=K.n<20?1/(K.n+1):dt/5;K.n++;
+ for(let i=0;i<CN;i++){const c=x[i]-g;x[i]=c-m[i];m[i]+=x[i]*f;e+=x[i]*x[i]}
+ if(K.n<4){for(let i=0;i<CN;i++)w[i]=Math.sin(i*12.9)/Math.sqrt(CN/2);return}
+ K.E+=(e-K.E)*Math.min(1,dt/2);for(let i=0;i<CN;i++)y+=w[i]*x[i];
+ const k=Math.min(.3,dt/1.2)/Math.max(K.E,CN);for(let i=0;i<CN;i++){w[i]+=k*(y*x[i]-y*y*w[i])+k*.02*x[i]*Math.sqrt(e);q+=w[i]*w[i]}q=Math.sqrt(q)||1;for(let i=0;i<CN;i++)w[i]/=q;
+ K.A+=(Math.abs(y)-K.A)*Math.min(1,dt/3);const mv=Math.sqrt(K.E/CN),ok=mv>2.5;K.mv=mv;
+ $('sig').style.width=clamp(mv*7,0,100)+'%';
+ if(y<-.5*K.A)K.hi=false;
+ if(y>.5*K.A&&!K.hi){K.hi=true;const D=t-K.last;if(ok&&D>1.15){K.last=t;camStroke(D)}}
+}
+function camStroke(D){
+ if(D<6){K.iv.push(D);if(K.iv.length>3)K.iv.shift();const a=[...K.iv].sort((p,q)=>p-q);rower.spm=60/(a.length===3?a[1]:a.reduce((p,q)=>p+q)/a.length)}else{K.iv=[];rower.spm=16}
+ K.reg=K.iv.length===3&&Math.max(...K.iv)<Math.min(...K.iv)*1.45;
+ rower.raw=set.base*Math.pow(clamp(rower.spm,8,50)/set.rate,1.3);rower.lastData=now();$('camT').textContent=Math.round(rower.spm)+' Schläge/min';
+ if((G.state==='menu'||G.state==='end')&&!K.reg){rower.lastStroke=now();return}
+ stroke();
+}
+function tickRower(dt){
+ camTick();
+ if(rower.src==='bt'&&rower.ok&&G.state==='race'&&now()-rower.lastData>10&&!(G.msgT>0))msg('Keine Daten vom Rudergerät',3);
+ const t=now();let r=rower.raw;
+ if(t-rower.lastData>(rower.src==='cam'?5.2:4)||t-(rower.lastAct??-99)>(rower.src==='kb'?3.5:5.5)){r=0;rower.spm=0}
+ if(rower.src==='bt'&&r>5&&rower.spm>5&&t-(F.cT??-99)>7){rower.metro+=dt*rower.spm/60;if(rower.metro>1){rower.metro=0;const a=rower.lastAct;stroke();rower.lastAct=a}}
+ rower.p+=(r-rower.p)*(1-Math.exp(-dt/.9));if(rower.p<1&&!r)rower.p=0;
+ rower.avg+=(rower.p-rower.avg)*(1-Math.exp(-dt/15));
+}
+
+/* ---------- Ton ---------- */
+let ac,master;
+function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.5;master.connect(ac.destination)}catch{}}ac?.resume?.()}
+function tone(f,t=0,d=.15,type='square',v=.12,to){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,s);if(to)o.frequency.exponentialRampToValueAtTime(to,s+d);g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(master);o.start(s);o.stop(s+d+.02)}
+function splash(){if(!ac)return;const n=ac.sampleRate*.25,b=ac.createBuffer(1,n,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1400;g.gain.value=.3;s.buffer=b;s.connect(f).connect(g).connect(master);s.start()}
+const sfx={coin(){tone(988,0,.07);tone(1319,.07,.16)},item(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.06,.1))},turbo(){tone(180,0,.7,'sawtooth',.14,900)},rocket(){tone(900,0,.6,'sawtooth',.12,120)},bite(){tone(160,0,.4,'sawtooth',.25,50)},warn(){tone(440,0,.12);tone(440,.18,.12)},win(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.14,.25))},lose(){[392,370,349,262].forEach((f,i)=>tone(f,i*.24,.35,'triangle',.25))}};
+/* eigene kleine Marimba-Melodie */
+const MEL=[0,4,7,9,7,4,2,null,5,9,12,9,7,null,4,2],BAS=[0,0,-7,-5];let mT=0,mI=0;
+function music(){if(!ac||G.state!=='race')return;const fast=G.zone?.k==='sprint'||G.zone?.k==='jagd',st=fast?.15:.19;if(mT<ac.currentTime)mT=ac.currentTime+.05;
+ while(mT<ac.currentTime+.25){const t=mT-ac.currentTime,q=G.zone?.k==='leise',n=MEL[mI%16],b=BAS[(mI>>4)%4],f=x=>262*Math.pow(2,x/12);if(n!=null&&!(q&&mI%4))tone(f(n+b+(mI&32?12:0)),t,.18,'triangle',.11);if(mI%4===0)tone(f(b-24),t,.2,'triangle',.2);if(!q&&mI%4===2)tone(2200,t,.03,'square',.02);mI++;mT+=st}}
+
+/* ---------- 3D ---------- */
+const R=new T.WebGLRenderer({canvas:$('c'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+const cam=new T.PerspectiveCamera(60,1,.5,900);
+function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
+const mat=(c,o)=>new T.MeshLambertMaterial({color:c,...o});
+const mesh=(g,m,x=0,y=0,z=0,s)=>{const o=new T.Mesh(g,typeof m==='number'?mat(m):m);o.position.set(x,y,z);if(s)Array.isArray(s)?o.scale.set(...s):o.scale.setScalar(s);o.castShadow=true;return o};
+const SPH=new T.SphereGeometry(1,18,14),BOX=new T.BoxGeometry(1,1,1),CYL=new T.CylinderGeometry(1,1,1,12),CONE=new T.ConeGeometry(1,1,10);
+function canvasTex(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
+function animal(i){
+ const[k,,c,b]=ANIMALS[i],g=new T.Group(),m=mat(c),mb=mat(b),bl=mat(0x1b1b22),wh=mat(0xffffff);
+ g.add(mesh(SPH,k==='panda'?mb:m,0,.75,0,[.72,.85,.62]),mesh(SPH,mb,0,.7,.2,[.5,.65,.48]));
+ const h=new T.Group();h.position.y=2;g.add(h);h.add(mesh(SPH,m,0,0,0,[.9,.8,.8]));
+ const both=f=>{f(-1);f(1)};
+ if(k==='frosch'){both(s=>{h.add(mesh(SPH,m,s*.45,.7,.15,.36),mesh(SPH,wh,s*.45,.75,.32,.26),mesh(SPH,bl,s*.45,.77,.53,.13))});h.add(mesh(SPH,mb,0,-.25,.35,[.7,.35,.55]))}
+ else{
+  both(s=>{h.add(mesh(SPH,k==='panda'?mb:wh,s*.34,.14,.64,k==='panda'?.27:.2),mesh(SPH,k==='panda'?wh:bl,s*.34,.14,k==='panda'?.86:.79,.1))});
+  h.add(mesh(SPH,k==='panda'?wh:mb,0,-.25,.68,[.42,.3,k==='fuchs'?.55:.35]),mesh(SPH,bl,0,-.12,k==='fuchs'?1.22:1.02,.13));
+  both(s=>{if(k==='fuchs'){h.add(mesh(CONE,m,s*.52,.85,0,[.3,.75,.22]))}else h.add(mesh(SPH,k==='panda'?mb:m,s*.65,.62,0,k==='panda'?.32:.24))});
+ }
+ // Rennbrille auf der Stirn
+ h.add(mesh(new T.TorusGeometry(.84,.08,8,24),bl,0,.38,0));h.children.at(-1).rotation.x=Math.PI/2;
+ g.userData.head=h;return g;
+}
+function boat(i,ghost){
+ const g=new T.Group(),c=ANIMALS[i][4],hull=new T.Mesh(new T.SphereGeometry(1,20,10,0,Math.PI*2,Math.PI/2,Math.PI/2),mat(c,{side:T.DoubleSide}));
+ hull.scale.set(1.45,1.15,3.3);hull.position.y=.85;hull.castShadow=true;
+ const rim=mesh(new T.TorusGeometry(1,.1,8,32),0xffffff,0,.85,0,[1.45,3.3,1.6]);rim.rotation.x=Math.PI/2;
+ const deck=mesh(new T.CircleGeometry(.96,24),0xd49a55,0,.55,0,[1.35,3,1]);deck.rotation.x=-Math.PI/2;
+ const nose=mesh(SPH,0xffd23c,0,1,3.15,.36);g.add(hull,rim,deck,nose);
+ const an=animal(i);an.position.set(0,.45,-.4);g.add(an);
+ const oars=[-1,1].map(s=>{const p=new T.Group();p.position.set(s*1.4,1.05,.1);const a=new T.Group();a.scale.x=s;const sh=mesh(CYL,0xf5deb0,1,0,0,[.07,3.4,.07]);sh.rotation.z=Math.PI/2;a.add(sh,mesh(BOX,0xffffff,2.9,0,0,[1,.09,.5]));p.add(a);g.add(p);p.userData.s=s;return p});
+ const fl=mesh(CONE,new T.MeshBasicMaterial({color:0xffa020}),0,.9,-4.2,[.6,2.4,.6]);fl.rotation.x=-Math.PI/2;fl.visible=false;fl.castShadow=false;g.add(fl);
+ const sd=mesh(SPH,new T.MeshBasicMaterial({color:0x7ff0a0,transparent:true,opacity:.28,depthWrite:false}),0,1.4,0,[3,2.6,4.2]);sd.visible=false;sd.castShadow=false;g.add(sd);
+ if(ghost){sd.visible=false;g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.22,depthWrite:false})}})}
+ g.userData={an,oars,fl,sd,ph:1};return g;
+}
+function animOars(b,ph){for(const o of b.userData.oars){const s=o.userData.s,sw=ph<.4?lerp(.65,-.65,ph/.4):lerp(-.65,.65,(ph-.4)/.6),dip=ph<.4?-.3:.16;o.rotation.set(0,-s*sw,s*dip)}b.userData.an.rotation.x=ph<.4?lerp(.25,-.25,ph/.4):lerp(-.25,.25,(ph-.4)/.6)}
+function croc(){
+ const g=new T.Group(),m=mat(0x4d9a3a),d=mat(0x2f6e2c),w=mat(0xffffff),y=mat(0xffe14a),bl=mat(0x111111);
+ g.add(mesh(SPH,m,0,.2,-1.5,[1.5,.9,3.6]));for(let i=0;i<6;i++)g.add(mesh(CONE,d,0,1.1-i*.06,.8-i*.8,[.3,.6,.3]));
+ g.add(mesh(BOX,m,0,.1,3.1,[1.6,.4,2.8]));const j=new T.Group();j.position.set(0,.45,1.7);j.add(mesh(BOX,m,0,.2,1.4,[1.7,.5,2.9]));
+ for(const s of[-1,1]){j.add(mesh(SPH,y,s*.55,.75,.2,.38),mesh(SPH,bl,s*.55,.85,.5,.17),mesh(SPH,d,s*.4,.5,2.7,.18));for(let i=0;i<5;i++){const t=mesh(CONE,w,s*.72,-.15,.6+i*.5,[.12,.35,.12]);t.rotation.x=Math.PI;j.add(t)}}
+ g.add(j);g.userData.jaw=j;return g;
+}
+const sprite=(tex,s)=>{const o=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true}));o.scale.set(...s);return o};
+const zzz=canvasTex(128,128,(c)=>{c.font='bold 60px sans-serif';c.fillStyle='#fff';c.strokeStyle='#12324a';c.lineWidth=8;[['Z',60,58],['z',22,104]].forEach(a=>{c.strokeText(...a);c.fillText(...a)})});
+const shadowTexArrows=canvasTex(128,128,(c)=>{c.fillStyle='#ffd23c';c.strokeStyle='#f0403a';c.lineWidth=7;c.beginPath();c.moveTo(64,14);c.lineTo(116,72);c.lineTo(84,72);c.lineTo(64,50);c.lineTo(44,72);c.lineTo(12,72);c.closePath();c.fill();c.stroke()});
+
+const L=1500,N=1500,HW=15;
+const ZONES=[{k:'sprint',a:.13,b:.25,t:'Stromschnelle!',s:'Zügig aus den Beinen',col:'#f0403a'},{k:'leise',a:.42,b:.53,t:'Pssst, Krokodile schlafen',s:'Locker rudern, nicht aufwecken',col:'#7a45c0'},{k:'jagd',a:.7,b:.84,t:'Das Krokodil kommt!',s:'Bleib über der Marke',col:'#2c8a35'}];
+const zoneAt=s=>{const u=((s%L)+L)%L/L;return ZONES.find(z=>u>=z.a&&u<z.b)||null};
+let W=null;
+function buildWorld(ti){
+ if(W)W.scene.traverse(o=>{o.geometry&&![SPH,BOX,CYL,CONE].includes(o.geometry)&&o.geometry.dispose()});
+ const th=TRACKS[ti],sc=new T.Scene();sc.background=new T.Color(th.sky);sc.fog=new T.Fog(th.fog,90,420);
+ let sd=th.seed*1000;const rnd=()=>{sd=(sd*16807+11)%2147483647;return sd/2147483647};for(let i=0;i<5;i++)rnd();
+ sc.add(new T.HemisphereLight(0xffffff,th.lava?0x8a5a48:0x88b070,1.9));const sun=new T.DirectionalLight(0xfff2d0,2.3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:220});sun.shadow.bias=-.0008;sc.add(sun,sun.target);
+ // Strecke: sternfoermig um den Berg, kreuzt sich daher nie
+ const mk=k=>{const p=[];for(let i=0;i<28;i++){const a=-i/28*Math.PI*2,r=k*(1+.17*Math.sin(2*a+th.seed)+.13*Math.sin(3*a+th.seed*2)+.05*Math.sin(5*a+th.seed));p.push(new T.Vector3(Math.cos(a)*r,0,Math.sin(a)*r))}return new T.CatmullRomCurve3(p,true)};
+ let cv=mk(200);cv.arcLengthDivisions=600;cv=mk(200*L/cv.getLength());cv.arcLengthDivisions=1200;
+ const P=[],D=[];for(let i=0;i<N;i++){P.push(cv.getPointAt(i/N));D.push(cv.getTangentAt(i/N))}
+ const at=(s,off=0,y=0,out=new T.Vector3())=>{const x=((s%L)+L)%L*N/L,i=Math.floor(x)%N,j=(i+1)%N,f=x%1;out.lerpVectors(P[i],P[j],f);out.x+=-D[i].z*off;out.z+=D[i].x*off;out.y=y;return out};
+ const yaw=s=>{const d=D[Math.floor(((s%L)+L)%L*N/L)%N];return Math.atan2(d.x,d.z)};
+ const put=(o,s,off=0,y=0)=>{at(s,off,y,o.position);o.rotation.y=yaw(s);sc.add(o);return o};
+ const dist=(x,z)=>{let m=1e9;for(let i=0;i<N;i+=5){const a=P[i].x-x,b=P[i].z-z,q=a*a+b*b;if(q<m)m=q}return Math.sqrt(m)};
+ const hills=(x,z)=>Math.sin(x*.031+th.seed)*Math.cos(z*.027)*7+Math.sin(x*.07)*Math.sin(z*.08+th.seed)*3+8;
+ const height=(x,z,d)=>{const e=d-HW-2,r=Math.hypot(x,z);if(e<0)return -3.5;let h=-1+Math.min(e*.28,3)+clamp((e-9)/45,0,1)*hills(x,z)*1.7;let pk=95*Math.exp(-((r/52)**2));if(th.lava)pk=Math.min(pk,130-pk);return h+pk*clamp((e-14)/50,0,1)};
+ const g=new T.PlaneGeometry(1100,1100,190,190);g.rotateX(-Math.PI/2);const po=g.attributes.position,ng=g.toNonIndexed();
+ for(let i=0;i<po.count;i++){const x=po.getX(i),z=po.getZ(i);po.setY(i,height(x,z,dist(x,z)))}
+ const fg=g.toNonIndexed(),fp=fg.attributes.position,co=new Float32Array(fp.count*3),c=new T.Color();
+ for(let i=0;i<fp.count;i+=3){const y=(fp.getY(i)+fp.getY(i+1)+fp.getY(i+2))/3,x=fp.getX(i),z=fp.getZ(i),r=Math.hypot(x,z);c.set(y<1.6?th.sand:y>38?(th.lava&&r<24?0xff5a1c:th.peak):y>13?th.high:th.land);c.offsetHSL(0,0,(rnd()-.5)*.035);for(let j=0;j<3;j++)c.toArray(co,(i+j)*3)}
+ fg.setAttribute('color',new T.BufferAttribute(co,3));fg.computeVertexNormals();ng.dispose();g.dispose();
+ const land=new T.Mesh(fg,new T.MeshLambertMaterial({vertexColors:true}));land.receiveShadow=true;sc.add(land);
+ const wt=canvasTex(256,256,(x,w)=>{x.fillStyle=th.water;x.fillRect(0,0,w,w);x.strokeStyle=th.w2;x.lineWidth=4;x.lineCap='round';x.globalAlpha=.55;for(let i=0;i<20;i++){const a=rnd()*w,b=rnd()*w,l=14+rnd()*24;for(const dx of[-w,0,w])for(const dy of[-w,0,w]){x.beginPath();x.moveTo(a+dx,b+dy);x.quadraticCurveTo(a+dx+l/2,b+dy-11,a+dx+l,b+dy);x.stroke()}}});
+ wt.wrapS=wt.wrapT=T.RepeatWrapping;wt.repeat.set(55,55);wt.anisotropy=8;
+ const water=new T.Mesh(new T.PlaneGeometry(1100,1100),new T.MeshLambertMaterial({map:wt}));water.rotation.x=-Math.PI/2;water.receiveShadow=true;sc.add(water);
+ // Baeume
+ const spots=[];for(let t=0;t<9000&&spots.length<430;t++){const x=(rnd()-.5)*760,z=(rnd()-.5)*760,d=dist(x,z);if(d<HW+10||d>120||Math.hypot(x,z)<70||rnd()<d/170)continue;spots.push([x,height(x,z,d)-.4,z,.8+rnd()*.8,rnd()*6.3])}
+ const inst=(geo,col,f)=>{const m=new T.InstancedMesh(geo,mat(col,{side:T.DoubleSide}),spots.length),o=new T.Object3D();spots.forEach((s,i)=>{o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);f(o,s,i);o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.castShadow=true;m.frustumCulled=false;sc.add(m)};
+ if(th.tree==='palm'){
+  inst(new T.CylinderGeometry(.28,.5,8,7).translate(0,4,0),0xa9713f,(o,s)=>{o.position.set(s[0],s[1],s[2]);o.scale.setScalar(s[3]);o.rotation.y=s[4]});
+  const lf=new T.ConeGeometry(.95,5,4,1).rotateZ(-Math.PI/2-.42).translate(2.2,-.5,0);lf.scale(1,1,.9);
+  for(let k=0;k<6;k++)inst(lf,th.lava?(k%2?0xc05a30:0x9a4428):(k%2?0x2fa043:0x49c04c),(o,s)=>{o.position.set(s[0],s[1]+8*s[3],s[2]);o.scale.set(s[3],s[3]*.85,s[3]);o.rotation.y=s[4]+k*Math.PI/3});
+ }else{inst(new T.CylinderGeometry(.4,.5,3,7).translate(0,1.5,0),0x7a5236,(o,s)=>{o.position.set(s[0],s[1],s[2]);o.scale.setScalar(s[3])});
+  [[3,4.5,3.8],[2.4,3.8,6.2],[1.6,3.2,8.4]].forEach(([r,h,y],k)=>inst(new T.ConeGeometry(r,h,8).translate(0,y,0),[0x2d7f6b,0x3b9880,0xf4fbff][k],(o,s)=>{o.position.set(s[0],s[1],s[2]);o.scale.setScalar(s[3])}))}
+ // Tore
+ const gate=(s,txt,col,chk)=>{const q=new T.Group();for(const x of[-HW-1,HW+1])q.add(mesh(CYL,0xffffff,x,5,0,[.8,14,.8]),mesh(SPH,chk?0xf0403a:0xffd23c,x,12.6,0,1.3));
+  const tx=canvasTex(1024,128,(c,w,h)=>{c.fillStyle=col;c.fillRect(0,0,w,h);if(chk)for(let i=0;i<32;i++)for(let j=0;j<4;j++)if((i<8||i>23)&&(i+j)%2){c.fillStyle='#fff';c.fillRect(i*32,j*32,32,32)}c.fillStyle='#fff';c.font='bold 78px "Century Gothic",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,w/2,h/2+4,chk?480:960)});
+  const b=new T.Mesh(new T.PlaneGeometry(HW*2+1,4),new T.MeshBasicMaterial({map:tx}));b.position.y=10;b.rotation.y=Math.PI;const k=mesh(BOX,0x12324a,0,10,.3,[HW*2+2,4.4,.4]);q.add(b,k);put(q,s)};
+ gate(6,'START / ZIEL','#12324a',1);gate(ZONES[0].a*L,'Sprint',ZONES[0].col);gate(ZONES[1].a*L,'Leise!',ZONES[1].col);gate(ZONES[2].a*L,'Krokodil!',ZONES[2].col);
+ // Pfeile, schlafende Krokodile
+ for(let s=ZONES[0].a*L+12;s<ZONES[0].b*L;s+=16)for(const x of[-6,6]){const q=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(6,6),new T.MeshBasicMaterial({map:shadowTexArrows,transparent:true,depthWrite:false}));m.rotation.set(-Math.PI/2,0,Math.PI);q.add(m);put(q,s,x,.12)}
+ const sleepers=[];for(let s=ZONES[1].a*L+18,i=0;s<ZONES[1].b*L;s+=24,i++){const k=croc();put(k,s,i%2?12:-12,-.1);k.rotation.y+=i%2?-1.9:1.9;const z=sprite(zzz,[4,4,1]);z.position.set(k.position.x,5,k.position.z);sc.add(z);sleepers.push([k,z])}
+ // Muenzen und Ballons
+ const picks=[],BC={turbo:0x2388ee,rakete:0xf0403a,schild:0x35b84e},coinG=new T.CylinderGeometry(1,1,.28,20).rotateX(Math.PI/2),coinM=mat(0xffc81e,{emissive:0x8a5a00}),kinds=['turbo','rakete','schild'];let bi=0;
+ for(let s=60;s<L-20;s+=30){const lane=[-8,0,8][Math.floor(rnd()*3)];if(Math.round(s/30)%4===0){const k=kinds[bi++%3],b=new T.Group();b.add(mesh(SPH,mat(BC[k],{emissive:BC[k],emissiveIntensity:.25}),0,3.4,0,[1.7,2,1.7]),mesh(CONE,BC[k],0,1.3,0,[.4,.5,.4]),mesh(SPH,0xffffff,.55,4.2,-1.2,[.35,.5,.2]));put(b,s,lane);picks.push({s,off:lane,o:b,k,t:0})}
+  else for(let j=0;j<3;j++){const b=mesh(coinG,coinM);put(b,s+j*5,lane,1.7);picks.push({s:s+j*5,off:lane,o:b,k:'coin',t:0})}}
+ // Wolken
+ for(let i=0;i<16;i++){const q=new T.Group(),m=new T.MeshBasicMaterial({color:th.lava?0xffd9b8:0xffffff,fog:false});for(let j=0;j<4;j++){const b=mesh(SPH,m,j*9-14,rnd()*4,rnd()*6,[9+rnd()*5,5+rnd()*3,7]);b.castShadow=false;q.add(b)}const a=i/16*6.3;q.position.set(Math.cos(a)*430,105+rnd()*70,Math.sin(a)*430);q.lookAt(0,q.position.y,0);sc.add(q)}
+ const spr=new T.InstancedMesh(new T.IcosahedronGeometry(.32,0),new T.MeshBasicMaterial({color:0xffffff}),90);spr.frustumCulled=false;sc.add(spr);
+ W={ti,scene:sc,at,yaw,P,sun,wt,picks,sleepers,spr,parts:Array.from({length:90},()=>({l:0})),pi:0};
+}
+const dum=new T.Object3D();
+function spray(p,n,pw=1){for(let i=0;i<n;i++){const q=W.parts[W.pi++%90];Object.assign(q,{l:.7,x:p.x+(Math.random()-.5)*5,y:.3,z:p.z+(Math.random()-.5)*5,vx:(Math.random()-.5)*6*pw,vy:(3+Math.random()*4)*pw,vz:(Math.random()-.5)*6*pw})}}
+
+/* ---------- Spiel ---------- */
+const G={state:'menu',zone:null,t:0};let boats=[],me,chaser,ghostB,rocket;
+const spd=(p)=>20*Math.pow(Math.max(p,0),.6);
+const key=()=>[set.t,set.l].join('_');
+function reset(){
+ for(const b of boats)W.scene.remove(b.m);if(chaser)chaser.removeFromParent();if(ghostB)ghostB.removeFromParent();if(rocket)rocket.o.removeFromParent();rocket=null;
+ const others=[0,1,2,3].filter(i=>i!==set.a),f=DIFF[set.d][1];
+ boats=[set.a,...others].map((a,i)=>({a,m:boat(a),s:0,v:0,off:[-3,-9.5,3.5,9.5][i],lane:[-3,-9.5,3.5,9.5][i],f:f*[1,1.03,.985,.94][i],slow:0,boost:0,ph:Math.random(),w:Math.random()*9}));
+ me=boats[0];for(const b of boats)W.scene.add(b.m);chaser=croc();chaser.visible=false;W.scene.add(chaser);
+ const gh=load('ghost_'+key(),null);G.ghost=gh;ghostB=null;if(gh){ghostB=boat(gh.a??0,true);W.scene.add(ghostB)}
+ for(const p of W.picks){p.t=0;p.o.visible=true}
+ Object.assign(G,{t:0,hearts:3,coins:0,item:null,itemT:0,shield:0,noise:0,gap:0,zone:null,zt:0,inv:0,sumP:0,strokes0:rower.strokes,rec:[],dist0:rower.dist,mDist:0,laps:LENS[set.l][1],place:1,msgT:0,armed:0});
+}
+function show(st){G.state=st;$('menu').hidden=st!=='menu';$('hud').hidden=!(st==='race'||st==='count'||st==='pause');$('end').hidden=st!=='end';$('pause').hidden=st!=='pause';$('cam').className=K.on&&st==='menu'?'':'mini';$('full').hidden=st!=='menu'||!document.fullscreenEnabled||K.on;if(st!=='race')msg('')}
+function msg(t,d=1.6,c){$('msg').textContent=t;$('msg').style.color=c||'';G.msgT=d}
+function start(){
+ if(rower.src==='bt'&&!B.n){status('Verbunden, aber es kommen noch keine Daten. Ruder ein paar Schläge und schick Claude einen Screenshot, wenn rechts nichts passiert.','bad');return}
+ if(!rower.src){status('Bitte zuerst wählen, wie das Spiel deine Schläge erkennt.','bad');return}
+ audio();save('set2',set);if(W.ti!==set.t){boats=[];chaser=ghostB=rocket=null;buildWorld(set.t)}reset();show('count');G.cd=3.99;G.cdN=0;hud();
+ navigator.wakeLock?.request('screen').catch(()=>{});
+}
+function pause(t){if(G.state!=='race'&&G.state!=='count')return;G.was=G.state;$('pS').textContent=t||'Kurz durchatmen.';show('pause')}
+function resume(){if(G.state!=='pause')return;if(!rower.ok){$('pS').textContent='Das Rudergerät ist noch nicht verbunden.';return}show(G.was)}
+let menuStrokes=0,menuT=0;
+function onStroke(){
+ if(G.state==='menu'||G.state==='end'){const t=now();if(G.state==='end'&&t-G.endT<8)return;menuStrokes=t-menuT<5?menuStrokes+1:1;menuT=t;const r=3-menuStrokes,x=r>0?`Noch ${r} ${r===1?'Schlag':'Schläge'} bis zum Start`:'Los!';$(G.state==='end'?'eH':'hint').textContent=x;if(r<=0){menuStrokes=0;start()}return}
+ if(G.state==='race'){me.ph=0;splash();spray(me.m.position,8)}
+}
+const ITEMS={turbo:['Turbo','#2388ee'],rakete:['Rakete','#f0403a'],schild:['Schild','#35b84e']};
+function useItem(){
+ if(!G.item||G.state!=='race')return;const k=G.item;G.item=null;
+ if(k==='turbo'){me.boost=4;sfx.turbo();msg('Turbo!')}
+ if(k==='schild'){G.shield=15;sfx.item();msg('Schild aktiv!')}
+ if(k==='rakete'){const a=boats.slice(1).filter(b=>b.s>me.s).sort((x,y)=>x.s-y.s)[0];if(a){const o=mesh(CONE,0xf0403a,0,0,0,[.6,2.4,.6]);W.scene.add(o);rocket={o,s:me.s+3,off:me.off,b:a};sfx.rocket();msg('Rakete!')}else{me.boost=3;sfx.turbo();msg('Raketenschub!')}}
+}
+function hit(t){
+ if(G.inv>0)return;G.inv=5;
+ if(G.shield>0){G.shield=0;sfx.item();msg('Schild hat gehalten!');return}
+ G.hearts--;me.slow=2.5;me.boost=0;sfx.bite();spray(me.m.position,40,1.7);msg(t,2.2,'#ff6a5e');if(G.hearts<=0)finish(false);
+}
+function finish(done){
+ const place=G.place,win=done&&place===1,avg=G.sumP/Math.max(G.t,1),n=rower.strokes-G.strokes0,ar=Math.round(n/Math.max(G.t,1)*60),m=rower.dist!=null&&G.dist0!=null&&rower.dist>=G.dist0?rower.dist-G.dist0:G.mDist;
+ show('end');G.endT=now();win?sfx.win():done&&place<4?sfx.item():sfx.lose();
+ $('eT').textContent=!done?'Verloren! Das Krokodil war stärker':win?'Sieg! Platz 1':place===4?'Verloren! Nur Platz 4':'Platz '+place+' auf dem Treppchen';
+ $('eS').textContent=win?'Stark gerudert. Traust du dich an schwerere Gegner?':!done?'In der Leise-Zone lockerer, bei der Jagd gleichmäßig aus den Beinen drücken.':'Tipp: Heb dir Kraft für die Stromschnellen auf.';
+ const tiles=[[mmss(G.t),'Zeit'],[taps()?ar:Math.round(avg)+' W',taps()?'Schläge/min im Schnitt':'Durchschnitt'],[n,'Schläge'],taps()?[G.laps,'Runden']:[Math.round(m)+' m','gerudert'],[G.coins,'Münzen'],[G.hearts+' von 3','Herzen übrig']];$('eN').innerHTML=tiles.map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');
+ let b=load('best_'+key(),[]);if(done){const e={t:G.t,d:new Date().toLocaleDateString('de-DE'),w:taps()?ar+' Schlägen/min':Math.round(avg)+' Watt'};if(!b[0]||G.t<b[0].t)save('ghost_'+key(),{a:set.a,r:G.rec});b=[...b,e].sort((x,y)=>x.t-y.t).slice(0,5);save('best_'+key(),b)}
+ $('eB').replaceChildren(...(b.length?b:[null]).map(e=>{const l=document.createElement('li');l.textContent=e?`${mmss(e.t)} mit ${typeof e.w==='number'?e.w+' Watt':e.w}, ${e.d}`:'Noch keine Zeit';return l}));
+ $('eH').textContent='Kurz verschnaufen, dann 3 Schläge für das nächste Rennen';
+ if(taps()){if(G.t>60&&ar>=10){set.rate=clamp(Math.round(set.rate*.6+ar*.4),16,30);save('set2',set);syncBase()}}else if(G.t>60&&avg>15){set.base=clamp(Math.round((set.base*.6+avg*.4)/5)*5,30,260);save('set2',set);syncBase()}
+}
+function step(dt){
+ G.t+=dt;G.inv-=dt;G.shield-=dt;const eff=rower.p/set.base;G.sumP+=rower.p*dt;G.mDist+=Math.cbrt(rower.p/2.8)*dt;
+ if(G.rec.length<=G.t)G.rec.push(Math.round(me.s*10)/10);
+ const z=zoneAt(me.s);
+ if(z!==G.zone){G.zone=z;G.zt=0;G.noise=0;chaser.visible=false;if(z){sfx.warn();msg(z.t,2.2);if(z.k==='jagd'){G.gap=38}}}
+ G.zt+=dt;let mul=1;
+ if(z?.k==='sprint')mul=eff>=lim('sprint')?1.35:eff>=lim('sprint')-.2?1.1:.88;
+ if(z?.k==='leise'&&G.zt>4){G.noise=clamp(G.noise+(eff>lim('leise')?(eff-lim('leise')+.1)*.55:-.35)*dt,0,1);if(G.noise>=1){G.noise=0;hit('Aufgeweckt! Schnapp!')}}
+ if(z?.k==='jagd'){G.gap=Math.min(42,G.gap+(spd(eff)-spd(lim('jagd')-.1)-1.3)*dt*1.5);if(me.boost>0)G.gap=Math.min(42,G.gap+9*dt);if(G.gap<4){hit('Schnapp!');G.gap=38}
+  chaser.visible=true;const cs=me.s-G.gap;W.at(cs,me.off,-.1+Math.sin(G.t*5)*.2,chaser.position);chaser.rotation.y=W.yaw(cs);chaser.userData.jaw.rotation.x=-.3-Math.abs(Math.sin(G.t*6))*.5}
+ // Gegenstand per Kraftschlag
+ if(G.item){G.itemT+=dt;if(G.itemT>(set.d&&!taps()?1.5:3)&&(!set.d||taps()&&z?.k!=='leise'||(rower.raw>rower.avg*1.25&&rower.raw>set.base&&z?.k!=='leise')||G.itemT>15))useItem()}
+ // eigenes Boot
+ let v=spd(eff)*mul*(1+Math.min(G.coins,10)*.005);if(me.boost>0){me.boost-=dt;v=v*1.4+3}if(me.slow>0){me.slow-=dt;v*=.25}
+ me.v+=(v-me.v)*(1-Math.exp(-dt*1.6));me.s+=me.v*dt;
+ const u=((me.s%L)+L)%L;let tgt=me.lane;
+ if(keys.ArrowLeft||keys.ArrowRight){me.lane=clamp(me.off+(keys.ArrowRight?9:-9),-11,11);G.man=G.t+3;tgt=me.lane}
+ else if(!(G.man>G.t)){let bd=65;for(const p of W.picks){const d=((p.s-u)%L+L)%L;if(!p.t&&d<bd&&!(p.k!=='coin'&&G.item)){bd=d;tgt=p.off}}me.lane=tgt}
+ me.off+=clamp(tgt-me.off,-7*dt,7*dt);
+ for(const p of W.picks){if(p.t>0){p.t-=dt;if(p.t<=0){p.t=0;p.o.visible=true}continue}const d=p.s-u;if(Math.abs(d)<2.2&&Math.abs(p.off-me.off)<3){if(p.k!=='coin'&&G.item)continue;p.t=25;p.o.visible=false;if(p.k==='coin'){G.coins++;sfx.coin()}else{G.item=p.k;G.itemT=0;sfx.item();msg(ITEMS[p.k][0]+' eingesammelt',1.2)}}}
+ // Gegner
+ for(const b of boats.slice(1)){const q=zoneAt(b.s),e=b.f*(q?.k==='sprint'?1.2:q?.k==='leise'?.68:q?.k==='jagd'?1.1:1)*(1+.05*Math.sin(G.t*.23+b.w)),gap=b.s-me.s;let x=spd(e)*(q?.k==='sprint'?1.18:1)*(1-clamp(gap/900,-.07,.07));if(b.slow>0){b.slow-=dt;x*=.2}x*=Math.min(1,.4+G.t/5);b.v+=(x-b.v)*(1-Math.exp(-dt*1.5));b.s+=b.v*dt;let want=b.lane+Math.sin(G.t*.3+b.w)*1.5;if(Math.abs(gap)<8&&Math.abs(me.off-b.off)<4)want=b.off+(b.off>=me.off?5:-5);b.off+=clamp(clamp(want,-11.5,11.5)-b.off,-4*dt,4*dt);b.ph=(b.ph+dt*.42)%1}
+ if(rocket){rocket.s+=65*dt;rocket.off+=(rocket.b.off-rocket.off)*dt*4;W.at(rocket.s,rocket.off,1.8,rocket.o.position);rocket.o.rotation.set(Math.PI/2,0,-W.yaw(rocket.s),'XYZ');if(rocket.s>=rocket.b.s){rocket.b.slow=3;spray(rocket.b.m.position,40,1.7);sfx.bite();rocket.o.removeFromParent();rocket=null;msg('Volltreffer!')}}
+ G.place=1+boats.slice(1).filter(b=>b.s>me.s).length;
+ if(me.s>=G.laps*L)finish(true);
+}
+const HEART=f=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C4 15 2 11 2 7.500 2 2 9 1 12 6c3-5 10-4 10 1.500C22 11 20 15 12 21z" fill="${f?'#f0403a':'#0004'}" stroke="#12324a" stroke-width="1.800"/></svg>`;
+const mctx=$('map').getContext('2d');let last={};
+const put=(id,h)=>{if(last[id]!==h){last[id]=h;$(id).innerHTML=h}};
+const goal=l=>taps()?Math.round(set.rate*Math.pow(l,1/1.3))+' Schläge/min':Math.round(l*set.base)+' Watt';
+function hud(){
+ $('dW').hidden=$('dP').hidden=taps();
+ put('place',`${G.place}.<small> von 4</small>`);put('lap',`Runde ${Math.min(G.laps,Math.floor(me.s/L)+1)} von ${G.laps}<br>${G.coins} Münzen`);put('hearts',[0,1,2].map(i=>HEART(i<G.hearts)).join(''));put('time',mmss(G.t));
+ put('nW',String(Math.round(rower.p)));put('nS',String(Math.round(rower.spm)));put('nP',rower.p>8?mmss(wToPace(rower.p)):'–');
+ const it=G.item&&ITEMS[G.item];put('item',it?`<svg viewBox="0 0 60 70" aria-hidden="true"><path d="M30 54q-5 8 0 15" stroke="#fff" stroke-width="2" fill="none"/><ellipse cx="30" cy="28" rx="23" ry="26" fill="${it[1]}" stroke="#12324a" stroke-width="3"/><ellipse cx="22" cy="17" rx="5" ry="8" fill="#fff8"/></svg>${it[0]}${set.d?'<br>Kraftschlag!':''}`:'');
+ const z=G.zone,zz=$('zone');zz.hidden=!z;
+ if(z){const e=rower.p/set.base,mx=1.8,li=lim(z.k),ok=z.k==='leise'?e<=li:e>=li;put('zT',z.t);put('zS',z.k==='leise'?`${z.s} · unter ${goal(li)} · Lärm ${Math.round(G.noise*100)} %`:z.k==='jagd'?`${z.s} · ${goal(li)} · Abstand ${Math.max(0,Math.round(G.gap-4))} m`:`${z.s} · ab ${goal(li)}`);$('zT').style.color=z.col;$('fill').style.width=clamp(e/mx*100,0,100)+'%';$('fill').style.background=ok?'#2fb457':'#f0403a';$('mark').style.left=li/mx*100+'%'}
+ mctx.clearRect(0,0,300,300);const f=p=>[150+p.x*.47,150+p.z*.47];mctx.lineCap='round';for(const[w,c]of[[20,'#12324a'],[13,'#fff']]){mctx.lineWidth=w;mctx.strokeStyle=c;mctx.beginPath();W.P.forEach((p,i)=>i%10||mctx.lineTo(...f(p)));mctx.closePath();mctx.stroke()}
+ for(const q of ZONES){mctx.strokeStyle=q.col;mctx.lineWidth=9;mctx.beginPath();for(let i=q.a*N;i<q.b*N;i+=8)mctx.lineTo(...f(W.P[Math.floor(i)]));mctx.stroke()}
+ for(const b of[...boats].reverse()){const p=f(b.m.position);mctx.beginPath();mctx.arc(...p,b===me?14:9,0,7);mctx.fillStyle='#'+ANIMALS[b.a][4].toString(16).padStart(6,'0');mctx.fill();mctx.lineWidth=b===me?5:3;mctx.strokeStyle='#12324a';mctx.stroke()}
+}
+const cp=new T.Vector3(),cl=new T.Vector3(),tmp=new T.Vector3();let vt=0;
+function draw(dt){
+ vt+=dt;W.wt.offset.set(Math.sin(vt*.2)*.12,vt*.035);
+ for(const b of boats){const y=Math.sin(vt*2+b.w)*.13;W.at(b.s,b.off,y,b.m.position);b.m.rotation.set(Math.sin(vt*1.7+b.w)*.03-(b.boost>0?.13:0),W.yaw(b.s)+(b.slow>0?vt*9:0),Math.sin(vt*1.3+b.w)*.04);if(b===me)b.ph=Math.min(1,b.ph+dt*(G.state==='race'?1/clamp(60/(rower.spm||24),1.1,3):.4));animOars(b.m,b.ph);b.m.userData.fl.visible=b.boost>0;if(b===me)b.m.userData.sd.visible=G.shield>0;if(b.boost>0)spray(b.m.position,1)}
+ if(ghostB){const r=G.ghost.r,i=Math.floor(G.t),s=r[i]!=null?lerp(r[i],r[i+1]??r[i],G.t%1):-1;ghostB.visible=s>=0&&G.t>1;if(s>=0){W.at(s,0,0,ghostB.position);ghostB.rotation.y=W.yaw(s)}}
+ for(const p of W.picks)if(p.o.visible){p.o.rotation.y+=dt*(p.k==='coin'?3:.8);if(p.k!=='coin')p.o.position.y=Math.sin(vt*2+p.s)*.3}
+ W.sleepers.forEach(([k,z],i)=>{z.position.y=4.5+(vt*.9+i*.4)%1.8;k.userData.jaw.rotation.x=G.noise>.6?-.4:0});
+ W.parts.forEach((q,i)=>{if(q.l>0){q.l-=dt;q.vy-=15*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt}dum.position.set(q.x||0,q.l>0?q.y:-20,q.z||0);dum.scale.setScalar(Math.max(.01,q.l*1.5));dum.updateMatrix();W.spr.setMatrixAt(i,dum.matrix)});W.spr.instanceMatrix.needsUpdate=true;
+ if(G.state==='menu'){const y=W.yaw(me.s);W.at(me.s+15,-6+Math.sin(vt*.25)*3,5.2,cam.position);W.at(me.s,9,2.6,tmp);if(innerWidth<760)W.at(me.s,0,-3,tmp);cam.lookAt(tmp);cp.copy(cam.position);cl.copy(tmp);cam.fov=48}
+ else{const jag=G.zone?.k==='jagd'?6:0;W.at(me.s-13-jag,me.off*.75,7+jag*.6,tmp);cp.lerp(tmp,1-Math.exp(-dt*7));W.at(me.s+11,me.off*.8,1.5,tmp);cl.lerp(tmp,1-Math.exp(-dt*9));cam.position.copy(cp);cam.lookAt(cl);cam.fov+=((me.boost>0?78:62)-cam.fov)*Math.min(1,dt*4)}
+ cam.updateProjectionMatrix();W.sun.target.position.copy(me.m.position);W.sun.position.copy(me.m.position).add(tmp.set(45,80,30));
+ R.render(W.scene,cam);
+}
+const keys={};let tl=now();
+function loop(){
+ const t=now(),dt=Math.min(.1,t-tl);tl=t;tickRower(dt);
+ if(G.state==='count'){G.cd-=dt;const n=Math.floor(G.cd);if(n!==G.cdN){G.cdN=n;if(n>0){msg(String(n),2);tone(440,0,.2)}else{show('race');msg('Los!');tone(880,0,.5)}}}
+ if(G.state==='race')for(let r=dt;r>0&&G.state==='race';r-=.034)step(Math.min(r,.034));
+ if(G.msgT>0&&(G.msgT-=dt)<=0)$('msg').textContent='';
+ if(G.state==='race'||G.state==='count')hud();music();diag();draw(dt);
+}
+/* ---------- Bedienung ---------- */
+function opts(id,arr,k,cb){$(id).innerHTML=arr.map((n,i)=>`<button id="${id}${i}" aria-pressed="${set[k]===i}">${n}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;set[k]=[...$(id).children].indexOf(b);[...$(id).children].forEach((x,i)=>x.setAttribute('aria-pressed',i===set[k]));save('set2',set);b.blur();cb?.()}}
+function syncBase(){const k=$('kraft'),c=taps();k.min=c?16:30;k.max=c?30:260;k.step=c?1:5;k.value=c?set.rate:set.base;$('kv').textContent=c?set.rate+' Schläge/min':set.base+' Watt'}
+const fresh=()=>{if(W?.ti!==set.t){boats=[];chaser=ghostB=rocket=null;buildWorld(set.t)}reset();if(ghostB)ghostB.visible=false};
+opts('oA',ANIMALS.map(a=>a[1]),'a',fresh);opts('oT',TRACKS.map(a=>a.n),'t',fresh);opts('oL',LENS.map(a=>a[0]),'l');opts('oD',DIFF.map(a=>a[0]),'d');syncBase();
+$('kraft').oninput=e=>{set[taps()?'rate':'base']=+e.target.value;syncBase();save('set2',set)};$('kraft').onchange=e=>e.target.blur();
+$('bt').onclick=e=>{e.currentTarget.blur();audio();connectBT()};$('usb').onclick=e=>{e.currentTarget.blur();audio();connectUSB()};
+$('kam').onclick=e=>{e.currentTarget.blur();audio();connectCam()};$('c').addEventListener('pointerdown',()=>{if(rower.src==='kb')keyStroke()});if(!navigator.serial)$('usb').hidden=true;
+$('kb').onclick=e=>{e.currentTarget.blur();audio();stopCam();rower.src='kb';rower.ok=true;rower.cnt=1;status('Test: Tippe im Rudertakt auf das Spielbild oder drück die Leertaste, etwa alle 2,5 Sekunden, für Sprints schneller.','ok');syncBase();show(G.state)};
+$('go').onclick=e=>{e.currentTarget.blur();start()};$('again').onclick=start;$('toMenu').onclick=()=>{fresh();$('hint').textContent='oder drei Schläge rudern';show('menu')};$('cont').onclick=resume;$('quit').onclick=()=>{fresh();show('menu')};
+$('full').onclick=e=>{e.currentTarget.blur();document.documentElement.requestFullscreen?.().catch(()=>{})};
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.code==='Space'&&rower.src==='kb'&&!e.target.closest?.('button,input')){e.preventDefault();if(!e.repeat)keyStroke()}if(e.key==='Enter'&&G.state==='race'){e.preventDefault();useItem()}if(e.key==='Escape'||e.key==='p')G.state==='pause'?resume():pause()});
+addEventListener('keyup',e=>{keys[e.key]=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause('Das Fenster war im Hintergrund.')});
+fresh();show('menu');R.setAnimationLoop(loop);
+window.__rr={B,F,K,G,rower,set,parseRower,feed,step,start,hud,draw,ZONES,useItem,get me(){return me},get boats(){return boats},setP(p){B.n=1;rower.src='bt';rower.ok=true;rower.p=p;rower.raw=p}};
+}
+</script></body></html>
