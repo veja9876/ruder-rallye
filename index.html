@@ -58,6 +58,7 @@ ol{margin:.2em 0 .8em;padding-left:1.6em}
 #cam.mini{right:0;top:0;width:4px;height:4px;padding:0;border:0;opacity:.01;overflow:hidden;pointer-events:none}
 .kid #place,.kid #hearts,.kid #nums,.kid #item{display:none}.kid #lap{top:3vh;font-size:4em;color:var(--sun);display:flex;align-items:center;gap:.25em}.kid #lap svg{width:1em;height:1em}
 #kn{background:#fff0b8;border-radius:.6em;padding:.45em .7em}
+#end.ruhe{left:3vw;transform:translateY(-50%);width:min(46vw,26em)}
 .conf{position:fixed;top:-4vh;width:1.1em;height:1.6em;border-radius:.2em;pointer-events:none;animation:fall 4s linear forwards}@keyframes fall{to{transform:translateY(112vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){.conf{display:none}}
 #turn{display:none}
@@ -79,7 +80,7 @@ canvas#c{touch-action:manipulation}body{-webkit-user-select:none;user-select:non
 </div>
 <div class="hud" id="msg" role="status"></div>
 <section class="panel" id="menu">
- <h1>Ruder-Rallye <small id="ver">Version 7</small></h1>
+ <h1>Ruder-Rallye <small id="ver">Version 8</small></h1>
  <p id="turn">Bitte das iPhone oder iPad quer drehen.</p><p id="status">Am kleinen Display des Rudergeräts „on“ drücken, dann verbinden.</p>
  <div class="row"><button id="bt">Mit Bluetooth verbinden</button><button id="usb">Per USB-Kabel</button><button id="kam">Notlösung: Kamera</button><button id="kb">Durch Tippen testen</button></div>
  <div class="opt"><div class="lab">Figur</div><div class="row" id="oA"></div></div>
@@ -299,8 +300,8 @@ function splash(){if(!ac)return;const n=ac.sampleRate*.25,b=ac.createBuffer(1,n,
 const sfx={coin(){tone(988,0,.07);tone(1319,.07,.16)},item(){[523,659,784,1047].forEach((f,i)=>tone(f,i*.06,.1))},turbo(){tone(180,0,.7,'sawtooth',.14,900)},rocket(){tone(900,0,.6,'sawtooth',.12,120)},bite(){tone(160,0,.4,'sawtooth',.25,50)},warn(){tone(440,0,.12);tone(440,.18,.12)},win(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,i*.14,.25))},lose(){[392,370,349,262].forEach((f,i)=>tone(f,i*.24,.35,'triangle',.25))}};
 /* eigene kleine Marimba-Melodie */
 const MEL=[0,4,7,9,7,4,2,null,5,9,12,9,7,null,4,2],BAS=[0,0,-7,-5];let mT=0,mI=0;
-function music(){if(!ac||G.state!=='race')return;const fast=G.zone?.k==='sprint'||G.zone?.k==='jagd',st=fast?.15:.19;if(mT<ac.currentTime)mT=ac.currentTime+.05;
- while(mT<ac.currentTime+.25){const t=mT-ac.currentTime,q=G.zone?.k==='leise',n=MEL[mI%16],b=BAS[(mI>>4)%4],f=x=>262*Math.pow(2,x/12);if(n!=null&&!(q&&mI%4))tone(f(n+b+(mI&32?12:0)),t,.18,'triangle',.11);if(mI%4===0)tone(f(b-24),t,.2,'triangle',.2);if(!q&&mI%4===2)tone(2200,t,.03,'square',.02);mI++;mT+=st}}
+function music(){if(!ac||G.state!=='race')return;const fast=G.zone?.k==='sprint'||G.zone?.k==='jagd',kd=kid(),st=kd?.26:fast?.15:.19,vol=kd?.55:1;if(mT<ac.currentTime)mT=ac.currentTime+.05;
+ while(mT<ac.currentTime+.25){const t=mT-ac.currentTime,q=G.zone?.k==='leise',n=MEL[mI%16],b=BAS[(mI>>4)%4],f=x=>262*Math.pow(2,x/12);if(n!=null&&!(q&&mI%4))tone(f(n+b+(mI&32?12:0)),t,.18,'triangle',.11*vol);if(mI%4===0)tone(f(b-24),t,.2,'triangle',.2*vol);if(!kd&&!q&&mI%4===2)tone(2200,t,.03,'square',.02);mI++;mT+=st}}
 
 /* ---------- 3D ---------- */
 const R=new T.WebGLRenderer({canvas:$('c'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
@@ -402,7 +403,8 @@ function buildWorld(ti){
  // Wolken
  for(let i=0;i<16;i++){const q=new T.Group(),m=new T.MeshBasicMaterial({color:th.lava?0xffd9b8:0xffffff,fog:false});for(let j=0;j<4;j++){const b=mesh(SPH,m,j*9-14,rnd()*4,rnd()*6,[9+rnd()*5,5+rnd()*3,7]);b.castShadow=false;q.add(b)}const a=i/16*6.3;q.position.set(Math.cos(a)*430,105+rnd()*70,Math.sin(a)*430);q.lookAt(0,q.position.y,0);sc.add(q)}
  const spr=new T.InstancedMesh(new T.IcosahedronGeometry(.32,0),new T.MeshBasicMaterial({color:0xffffff}),90);spr.frustumCulled=false;sc.add(spr);
- W={ti,scene:sc,at,yaw,P,sun,wt,picks,sleepers,spr,parts:Array.from({length:90},()=>({l:0})),pi:0};
+ const nap=sprite(zzz,[2.6,2.6,1]);nap.visible=false;sc.add(nap);
+ W={ti,nap,scene:sc,at,yaw,P,sun,wt,picks,sleepers,spr,parts:Array.from({length:90},()=>({l:0})),pi:0};
 }
 const dum=new T.Object3D();
 function spray(p,n,pw=1){for(let i=0;i<n;i++){const q=W.parts[W.pi++%90];Object.assign(q,{l:.7,x:p.x+(Math.random()-.5)*5,y:.3,z:p.z+(Math.random()-.5)*5,vx:(Math.random()-.5)*6*pw,vy:(3+Math.random()*4)*pw,vz:(Math.random()-.5)*6*pw})}}
@@ -432,7 +434,7 @@ function pause(t){if(G.state!=='race'&&G.state!=='count')return;G.was=G.state;$(
 function resume(){if(G.state!=='pause')return;if(!rower.ok){$('pS').textContent='Das Rudergerät ist noch nicht verbunden.';return}show(G.was)}
 let menuStrokes=0,menuT=0;
 function onStroke(){
- if(G.state==='menu'||G.state==='end'){const t=now();if(G.state==='end'&&t-G.endT<8)return;menuStrokes=t-menuT<5?menuStrokes+1:1;menuT=t;const r=(kid()?1:3)-menuStrokes,x=r>0?`Noch ${r} ${r===1?'Schlag':'Schläge'} bis zum Start`:'Los!';$(G.state==='end'?'eH':'hint').textContent=x;if(r<=0){menuStrokes=0;start()}return}
+ if(G.state==='menu'||G.state==='end'){if(kid())return;const t=now();if(G.state==='end'&&t-G.endT<8)return;menuStrokes=t-menuT<5?menuStrokes+1:1;menuT=t;const r=3-menuStrokes,x=r>0?`Noch ${r} ${r===1?'Schlag':'Schläge'} bis zum Start`:'Los!';$(G.state==='end'?'eH':'hint').textContent=x;if(r<=0){menuStrokes=0;start()}return}
  if(G.state==='race'){me.ph=0;splash();spray(me.m.position,8)}
 }
 const ITEMS={turbo:['Turbo','#2388ee'],rakete:['Rakete','#f0403a'],schild:['Schild','#35b84e']};
@@ -454,8 +456,9 @@ function finish(done){
  $('eS').textContent=win?'Stark gerudert. Traust du dich an schwerere Gegner?':!done?'In der Leise-Zone lockerer, bei der Jagd gleichmäßig aus den Beinen drücken.':'Tipp: Heb dir Kraft für die Stromschnellen auf.';
  const tiles=[[mmss(G.t),'Zeit'],[taps()?ar:Math.round(avg)+' W',taps()?'Schläge/min im Schnitt':'Durchschnitt'],[n,'Schläge'],taps()?[G.laps,'Runden']:[Math.round(m)+' m','gerudert'],[G.coins,'Münzen'],[G.hearts+' von 3','Herzen übrig']];$('eN').innerHTML=tiles.map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');
  document.querySelectorAll('.conf').forEach(x=>x.remove());$('eB').hidden=$('eBl').hidden=kid();
- if(kid()){sfx.win();sagen('Juhu! Super gemacht! Du hast '+G.coins+' Münzen gesammelt!');$('eT').textContent='Juhu, super gemacht!';$('eS').textContent='Du hast das Rennen gewonnen.';$('eN').innerHTML=`<div><b>${G.coins}</b>Münzen</div><div><b>${mmss(G.t)}</b>Zeit</div><div><b>1.</b>Platz</div>`;$('eH').textContent='Einmal ziehen für ein neues Rennen';
-  for(let i=0;i<70;i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}vw;background:${['#f0403a','#ffd23c','#2388ee','#35b84e','#8b4fd0'][i%5]};animation-delay:${Math.random()*2.5}s`;document.body.append(c);setTimeout(()=>c.remove(),7000)}return}
+ $('end').className=kid()?'panel ruhe':'panel';$('again').hidden=kid();
+ if(kid()){const n=ANIMALS[set.a][1];sfx.item();setTimeout(()=>sagen('Geschafft! Das hast du toll gemacht. Jetzt ruht sich der '+n+' aus. Bis zum nächsten Mal!'),700);$('eT').textContent='Geschafft!';$('eS').textContent='Jetzt ruht sich der '+n+' aus.';$('eN').innerHTML=`<div><b>${G.coins}</b>Münzen</div><div><b>${mmss(G.t)}</b>Zeit</div><div><b>1.</b>Platz</div>`;$('eH').textContent='';
+  for(let i=0;i<24;i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}vw;background:${['#f0403a','#ffd23c','#2388ee','#35b84e','#8b4fd0'][i%5]};animation-delay:${Math.random()*2.5}s`;document.body.append(c);setTimeout(()=>c.remove(),7000)}return}
  let b=load('best_'+key(),[]);if(done){const e={t:G.t,d:new Date().toLocaleDateString('de-DE'),w:taps()?ar+' Schlägen/min':Math.round(avg)+' Watt'};if(!b[0]||G.t<b[0].t)save('ghost_'+key(),{a:set.a,r:G.rec});b=[...b,e].sort((x,y)=>x.t-y.t).slice(0,5);save('best_'+key(),b)}
  $('eB').replaceChildren(...(b.length?b:[null]).map(e=>{const l=document.createElement('li');l.textContent=e?`${mmss(e.t)} mit ${typeof e.w==='number'?e.w+' Watt':e.w}, ${e.d}`:'Noch keine Zeit';return l}));
  $('eH').textContent='Kurz verschnaufen, dann 3 Schläge für das nächste Rennen';
@@ -512,7 +515,8 @@ function draw(dt){
  for(const p of W.picks)if(p.o.visible){p.o.rotation.y+=dt*(p.k==='coin'?3:.8);if(p.k!=='coin')p.o.position.y=Math.sin(vt*2+p.s)*.3}
  W.sleepers.forEach(([k,z],i)=>{z.position.y=4.5+(vt*.9+i*.4)%1.8;k.userData.jaw.rotation.x=G.noise>.6?-.4:0});
  W.parts.forEach((q,i)=>{if(q.l>0){q.l-=dt;q.vy-=15*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt}dum.position.set(q.x||0,q.l>0?q.y:-20,q.z||0);dum.scale.setScalar(Math.max(.01,q.l*1.5));dum.updateMatrix();W.spr.setMatrixAt(i,dum.matrix)});W.spr.instanceMatrix.needsUpdate=true;
- if(G.state==='menu'){const y=W.yaw(me.s);W.at(me.s+15,-6+Math.sin(vt*.25)*3,5.2,cam.position);W.at(me.s,9,2.6,tmp);if(innerWidth<760)W.at(me.s,0,-3,tmp);cam.lookAt(tmp);cp.copy(cam.position);cl.copy(tmp);cam.fov=48}
+ const ruht=G.state==='end'&&kid();W.nap.visible=ruht;if(ruht){const a=me.m.userData.an;a.rotation.set(.12,0,.3+Math.sin(vt)*.03);me.v=me.boost=0;W.nap.position.copy(me.m.position);W.nap.position.y=4.6+(vt*.5)%1.2}else me.m.userData.an.rotation.z=0;
+ if(G.state==='menu'||ruht){const y=W.yaw(me.s);W.at(me.s+15,-6+Math.sin(vt*.25)*3,5.2,cam.position);W.at(me.s,9,2.6,tmp);if(innerWidth<760)W.at(me.s,0,-3,tmp);cam.lookAt(tmp);cp.copy(cam.position);cl.copy(tmp);cam.fov=48}
  else{const jag=G.zone?.k==='jagd'?6:0;W.at(me.s-13-jag,me.off*.75,7+jag*.6,tmp);cp.lerp(tmp,1-Math.exp(-dt*7));W.at(me.s+11,me.off*.8,1.5,tmp);cl.lerp(tmp,1-Math.exp(-dt*9));cam.position.copy(cp);cam.lookAt(cl);cam.fov+=((me.boost>0?78:62)-cam.fov)*Math.min(1,dt*4)}
  cam.updateProjectionMatrix();W.sun.target.position.copy(me.m.position);W.sun.position.copy(me.m.position).add(tmp.set(45,80,30));
  R.render(W.scene,cam);
@@ -529,7 +533,7 @@ function loop(){
 function opts(id,arr,k,cb){$(id).innerHTML=arr.map((n,i)=>`<button id="${id}${i}" aria-pressed="${set[k]===i}">${n}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;set[k]=[...$(id).children].indexOf(b);[...$(id).children].forEach((x,i)=>x.setAttribute('aria-pressed',i===set[k]));save('set2',set);b.blur();cb?.()}}
 function syncBase(){const k=$('kraft'),c=taps();k.min=c?16:30;k.max=c?30:260;k.step=c?1:5;k.value=c?set.rate:set.base;$('kv').textContent=c?set.rate+' Schläge/min':set.base+' Watt'}
 const fresh=()=>{if(W?.ti!==set.t){boats=[];chaser=ghostB=rocket=null;buildWorld(set.t)}reset();if(ghostB)ghostB.visible=false};
-opts('oA',ANIMALS.map(a=>a[1]),'a',fresh);opts('oT',TRACKS.map(a=>a.n),'t',fresh);opts('oL',LENS.map(a=>a[0]),'l');const note=()=>{$('kn').hidden=!kid();$('hint').textContent=kid()?'oder einmal ziehen':'oder drei Schläge rudern'};opts('oD',DIFF.map(a=>a[0]),'d',()=>{note();fresh()});note();syncBase();
+opts('oA',ANIMALS.map(a=>a[1]),'a',fresh);opts('oT',TRACKS.map(a=>a.n),'t',fresh);opts('oL',LENS.map(a=>a[0]),'l');const note=()=>{$('kn').hidden=!kid();$('hint').textContent=kid()?'Im Kindermodus startet nur dieser Knopf.':'oder drei Schläge rudern'};opts('oD',DIFF.map(a=>a[0]),'d',()=>{note();fresh()});note();syncBase();
 $('kraft').oninput=e=>{set[taps()?'rate':'base']=+e.target.value;syncBase();save('set2',set)};$('kraft').onchange=e=>e.target.blur();
 $('bt').onclick=e=>{e.currentTarget.blur();audio();connectBT()};$('usb').onclick=e=>{e.currentTarget.blur();audio();connectUSB()};
 $('kam').onclick=e=>{e.currentTarget.blur();audio();connectCam()};$('c').addEventListener('pointerdown',()=>{if(rower.src==='kb')keyStroke();else if(kid()&&G.state==='race')rower.lastAct=now()});if(!navigator.serial)$('usb').hidden=true;
